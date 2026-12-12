@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AchievementForge — editor de conquistas e troféus para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#171321;color:#f0eaf8}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:#221a33;border-bottom:3px solid #f5c542;flex-wrap:wrap}
+  #mascot{width:48px;height:48px;image-rendering:pixelated;background:#2e2347;border-radius:8px;padding:4px}
+  h1{margin:0;font-size:1.7rem} h1 .forge{color:#f5c542}
+  .sub{opacity:.88;font-size:.95rem;margin-top:2px;max-width:900px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  main>*{min-width:0}
+  .full{grid-column:1/-1}
+  .card{background:#221a33;border:1px solid #3d2f5c;border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:1.05rem;color:#f5c542}
+  label{display:block;font-size:.85rem;margin:10px 0 4px;opacity:.92}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #55437f;background:#171321;color:#f0eaf8;font:inherit;min-width:0}
+  button{background:#b8860b;color:#fff;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:.92rem}
+  button:hover{background:#d19d12} button.sec{background:#3d2f5c} button.sec:hover{background:#4c3a73}
+  button.destaque{background:#8a6d1a} button.perigo{background:#8c3b4e} button.perigo:hover{background:#a34a5f}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row>*{flex:1 1 auto;min-width:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+  #msg{min-height:1.4em;margin-top:10px;color:#ffe08a;overflow-wrap:anywhere}
+  .check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.9rem}
+  .check input{width:auto}
+  .legenda{font-size:.8rem;opacity:.87;margin-top:8px;line-height:1.55}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:10px}
+  .stat{background:#171321;border:1px solid #3d2f5c;border-radius:10px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:1.05rem;color:#f5c542;overflow-wrap:anywhere}
+  .stat span{font-size:.75rem;opacity:.87}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #3d2f5c;flex-wrap:wrap}
+  .lista .txt{overflow-wrap:anywhere;min-width:0}
+  .lista .botoes{display:flex;gap:5px;flex-wrap:wrap}
+  .mini{background:transparent;border:1px solid #55437f;color:#e6dcf7;padding:3px 8px;font-size:.82rem;border-radius:6px;cursor:pointer}
+  .mini:hover{background:#3d2f5c} .mini.excluir:hover{background:#8c3b4e}
+  .vazio{opacity:.75;font-size:.9rem}
+  /* conquistas */
+  .conq{display:flex;gap:10px;padding:10px;border:1px solid #3d2f5c;border-radius:10px;margin-bottom:8px;background:#1c1529;align-items:flex-start}
+  .conq canvas{width:40px;height:40px;image-rendering:pixelated;background:#2e2347;border-radius:8px;padding:3px;flex:0 0 auto}
+  .conq .info{flex:1 1 auto;min-width:0}
+  .conq .nome{font-weight:700;overflow-wrap:anywhere}
+  .conq .desc{font-size:.85rem;opacity:.87;overflow-wrap:anywhere}
+  .conq .meta{font-size:.78rem;opacity:.85;margin-top:3px;line-height:1.5}
+  .conq .acoes{display:flex;gap:5px;flex-wrap:wrap;flex:0 0 auto}
+  .badge{display:inline-block;border-radius:20px;padding:0 8px;font-size:.72rem;font-weight:700;color:#171321;vertical-align:middle}
+  .badge.bronze{background:#cd7f32}.badge.prata{background:#c0c8d0}.badge.ouro{background:#f5c542}.badge.platina{background:#7fe7dc}
+  .badge.cat{background:#3d2f5c;color:#e6dcf7;font-weight:400}
+  .barra{height:12px;background:#171321;border:1px solid #3d2f5c;border-radius:8px;overflow:hidden;margin-top:6px}
+  .barra>i{display:block;height:100%;background:linear-gradient(90deg,#b8860b,#f5c542);transition:width .35s}
+  .conq.desbloqueada{border-color:#f5c542;background:#2a2113}
+  .conq.bloqueada-prereq{opacity:.72}
+  .progTxt{font-size:.8rem;margin-top:4px}
+  .icones{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .iconeBtn{background:#171321;border:2px solid #3d2f5c;border-radius:8px;padding:4px;cursor:pointer;line-height:0}
+  .iconeBtn canvas{width:32px;height:32px;image-rendering:pixelated}
+  .iconeBtn.sel{border-color:#f5c542;background:#2a2113}
+  .eventos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .eventos button{font-size:.85rem;padding:7px 10px}
+  .dist{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:.9rem;margin-top:6px}
+  .dist div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #3d2f5c;padding:3px 0;min-width:0}
+  #validacao{font-size:.9rem;line-height:1.6;margin-top:6px}
+  #validacao .ok{color:#8ff5c8} #validacao .aviso{color:#ffd479}
+  /* toast de desbloqueio */
+  #toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100vw - 32px))}
+  .toast{display:flex;gap:10px;align-items:center;background:#2a2113;border:2px solid #f5c542;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.55);animation:toastIn .45s cubic-bezier(.2,1.4,.4,1)}
+  .toast canvas{width:44px;height:44px;image-rendering:pixelated;background:#171321;border-radius:8px;padding:3px;flex:0 0 auto}
+  .toast .t1{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:#f5c542;font-weight:700}
+  .toast .t2{font-weight:700;overflow-wrap:anywhere}
+  .toast .t3{font-size:.82rem;opacity:.9}
+  @keyframes toastIn{from{transform:translateY(30px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+  @media (max-width:900px){main{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.grid2,.grid3{grid-template-columns:1fr}.dist{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" aria-label="Mascote Lia"></canvas>
+  <div>
+    <h1>Achievement<span class="forge">Forge</span></h1>
+    <div class="sub">Editor de conquistas e troféus para jogos — condições por evento, raridade e pontos, pré-requisitos sem ciclo, conquistas secretas, platina automática e um simulador de jogador para testar desbloqueios ao vivo.</div>
+  </div>
+</header>
+<main>
+  <section class="full">
+    <div class="card">
+      <h2>🏆 Conjunto de conquistas</h2>
+      <div class="row" style="margin-top:0">
+        <div style="flex:2 1 220px"><label for="nomeConjunto" style="margin-top:0">Nome do conjunto</label><input id="nomeConjunto" type="text" placeholder="Ex.: Conquistas do meu jogo"></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnPreset" class="sec">📂 Exemplo: Conquistas de Aurel</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnNovo" class="sec">✨ Novo conjunto</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnBiblioteca">💾 Salvar na biblioteca</button></div>
+      </div>
+      <div id="msg" role="status"></div>
+      <div class="stats">
+        <div class="stat"><b id="stTotal">–</b><span>conquistas</span></div>
+        <div class="stat"><b id="stPontos">–</b><span>pontos no conjunto</span></div>
+        <div class="stat"><b id="stDesbloqueadas">–</b><span>desbloqueadas na simulação</span></div>
+        <div class="stat"><b id="stPontosJogador">–</b><span>pontos do jogador</span></div>
+        <div class="stat"><b id="stPercentual">–</b><span>conclusão</span></div>
+      </div>
+      <div class="row">
+        <button id="btnExportar" class="destaque">⬇ Exportar JSON</button>
+        <button id="btnImportar" class="sec">⬆ Importar JSON…</button>
+        <input id="fileImport" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="legenda">Pontos por raridade: 🥉 bronze <b>10</b> · 🥈 prata <b>25</b> · 🥇 ouro <b>50</b> · 💎 platina <b>100</b>. A conquista de <b>platina desbloqueia sozinha</b> quando todas as outras caem — a condição dela é especial e ignorada. Tudo fica salvo automaticamente no navegador.</div>
+      <h2 style="margin-top:16px">📚 Biblioteca</h2>
+      <ul class="lista" id="listaBiblioteca"></ul>
+      <p class="vazio" id="bibVazia">Nenhum conjunto guardado ainda. Salve o atual para reutilizar depois.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2 id="editorTitulo">✏️ Nova conquista</h2>
+      <label for="fNome">Nome</label>
+      <input id="fNome" type="text" placeholder="Ex.: Caçador de Slimes">
+      <label for="fDesc">Descrição</label>
+      <textarea id="fDesc" rows="2" placeholder="Ex.: Derrote 10 slimes nos campos."></textarea>
+      <label>Ícone 16×16 (desenhado por código)</label>
+      <div class="icones" id="icones"></div>
+      <div class="grid2">
+        <div><label for="fCategoria">Categoria</label><select id="fCategoria"></select></div>
+        <div><label for="fRaridade">Raridade (pontos)</label><select id="fRaridade"></select></div>
+      </div>
+      <div class="grid3">
+        <div><label for="fEvento">Evento da condição</label><select id="fEvento"></select></div>
+        <div><label for="fAlvo">Alvo (opcional)</label><input id="fAlvo" type="text" placeholder="Ex.: slime"></div>
+        <div><label for="fQuantidade">Quantidade necessária</label><input id="fQuantidade" type="number" min="1" step="1" value="1"></div>
+      </div>
+      <label for="fPrereq">Pré-requisito (outra conquista, opcional)</label>
+      <select id="fPrereq"></select>
+      <label class="check"><input type="checkbox" id="fOculta"> Oculta até desbloquear (secreta: aparece como <b>???</b> na simulação)</label>
+      <div class="row">
+        <button id="btnSalvar">💾 Salvar conquista</button>
+        <button id="btnCancelarEdicao" class="sec" hidden>Cancelar edição</button>
+      </div>
+      <div class="legenda">Alvo vazio = qualquer alvo conta (ex.: visitar <b>qualquer</b> local). Pré-requisito bloqueia o progresso até a conquista anterior desbloquear — e ciclo de pré-requisitos (A pede B, B pede A) é <b>recusado ao salvar</b>.</div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Conquistas do conjunto</h2>
+      <div id="listaEditor"></div>
+      <p class="vazio" id="editorVazio">Nenhuma conquista ainda. Crie a primeira no editor acima.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>🎮 Simulador de jogador</h2>
+      <div class="legenda" style="margin:0">Dispare eventos como se estivesse jogando: o progresso avança, a conquista cai exatamente na quantidade e o troféu aparece no canto da tela.</div>
+      <label>Eventos derivados das condições cadastradas</label>
+      <div class="eventos" id="eventosDerivados"></div>
+      <p class="vazio" id="eventosVazio" hidden>Nenhuma condição cadastrada ainda.</p>
+      <div class="grid3">
+        <div><label for="gEvento">Evento genérico</label><select id="gEvento"></select></div>
+        <div><label for="gAlvo">Alvo</label><input id="gAlvo" type="text" placeholder="Ex.: slime"></div>
+        <div><label for="gQuantidade">Quantidade</label><input id="gQuantidade" type="number" min="1" step="1" value="1"></div>
+      </div>
+      <div class="row">
+        <button id="btnDisparar">⚡ Disparar evento</button>
+        <button id="btnReset" class="perigo">↺ Resetar simulação</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="simPontos">0</b><span>pontos</span></div>
+        <div class="stat"><b id="simPercentual">0%</b><span>conclusão</span></div>
+        <div class="stat"><b id="simContagem">0/0</b><span>desbloqueadas</span></div>
+      </div>
+      <div class="barra" style="height:16px;margin-top:10px"><i id="simBarra" style="width:0%"></i></div>
+      <div class="grid2">
+        <div><label for="busca">Buscar</label><input id="busca" type="text" placeholder="Nome ou descrição…"></div>
+        <div><label for="filtroStatus">Status</label>
+          <select id="filtroStatus">
+            <option value="">Todas</option>
+            <option value="desbloqueada">Desbloqueadas</option>
+            <option value="bloqueada">Bloqueadas</option>
+            <option value="progresso">Em progresso</option>
+          </select></div>
+        <div><label for="filtroCategoria">Categoria</label><select id="filtroCategoria"></select></div>
+        <div><label for="filtroRaridade">Raridade</label><select id="filtroRaridade"></select></div>
+      </div>
+      <div id="listaSim" style="margin-top:12px"></div>
+      <p class="vazio" id="simVazio" hidden>Nenhuma conquista passa nos filtros.</p>
+    </div>
+
+    <div class="card">
+      <h2>📊 Estatísticas do conjunto</h2>
+      <div class="dist" id="distribuicao"></div>
+      <div id="maisDificil" style="margin-top:10px;font-size:.92rem"></div>
+      <h2 style="margin-top:16px">✅ Validação</h2>
+      <div id="validacao"></div>
+    </div>
+  </section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+/* ---------- mascote Lia (mesmo mapa 16x16 dos outros Forges) ---------- */
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+drawLiaInto($("mascot"));
+
+/* ---------- domínio ---------- */
+const CATEGORIAS={historia:"História",combate:"Combate",exploracao:"Exploração",colecao:"Coleção",desafio:"Desafio",secreta:"Secreta"};
+const RARIDADES={bronze:{label:"Bronze",pontos:10,emoji:"🥉"},prata:{label:"Prata",pontos:25,emoji:"🥈"},ouro:{label:"Ouro",pontos:50,emoji:"🥇"},platina:{label:"Platina",pontos:100,emoji:"💎"}};
+const EVENTOS={
+  derrotar_inimigo:{label:"Derrotar inimigo",verbo:"Derrotou",passo:1},
+  coletar_item:{label:"Coletar item",verbo:"Coletou",passo:1},
+  visitar_local:{label:"Visitar local",verbo:"Visitou",passo:1},
+  completar_missao:{label:"Completar missão",verbo:"Completou missão",passo:1},
+  acumular_ouro:{label:"Acumular ouro",verbo:"Ganhou ouro",passo:100},
+  tempo_jogado:{label:"Tempo jogado (min)",verbo:"Jogou (min)",passo:60},
+  morrer:{label:"Morrer",verbo:"Morreu",passo:1},
+  customizado:{label:"Evento customizado",verbo:"Evento",passo:1}
+};
+const pontosDe=a=>RARIDADES[a.rarity]?RARIDADES[a.rarity].pontos:0;
+
+/* ---------- ícones 16x16 desenhados por código ---------- */
+function P(x,px,py,w,h,c){x.fillStyle=c;x.fillRect(px,py,w,h);}
+const ICONS={
+  trofeu:{label:"Troféu",draw(x){P(x,4,1,8,1,"#f5c542");P(x,3,2,10,4,"#f5c542");P(x,1,2,2,3,"#d19d12");P(x,13,2,2,3,"#d19d12");P(x,4,6,8,2,"#e0aa1e");P(x,6,8,4,2,"#d19d12");P(x,7,10,2,2,"#b8860b");P(x,4,12,8,2,"#8a6d1a");P(x,5,3,2,3,"#ffe08a");}},
+  espada:{label:"Espada",draw(x){for(let i=0;i<8;i++)P(x,11-i,1+i,2,1,"#dfe6ee");P(x,12,0,2,2,"#f5f8fb");P(x,3,8,4,2,"#f5c542");P(x,2,10,2,3,"#8a5a2b");P(x,1,13,2,2,"#5c3a17");}},
+  escudo:{label:"Escudo",draw(x){P(x,3,1,10,2,"#4a7dd0");P(x,2,3,12,5,"#4a7dd0");P(x,3,8,10,3,"#3a68b8");P(x,5,11,6,2,"#3a68b8");P(x,7,13,2,2,"#2f5599");P(x,7,3,2,8,"#f5c542");P(x,4,5,8,2,"#f5c542");}},
+  estrela:{label:"Estrela",draw(x){P(x,7,1,2,3,"#f5c542");P(x,5,4,6,1,"#f5c542");P(x,2,5,12,2,"#f5c542");P(x,4,7,8,2,"#e0aa1e");P(x,5,9,3,2,"#e0aa1e");P(x,8,9,3,2,"#d19d12");P(x,4,11,3,3,"#e0aa1e");P(x,9,11,3,3,"#d19d12");P(x,7,4,2,3,"#ffe08a");}},
+  coracao:{label:"Coração",draw(x){P(x,2,3,5,2,"#e84e6e");P(x,9,3,5,2,"#e84e6e");P(x,1,5,14,4,"#e84e6e");P(x,3,9,10,2,"#d63a5c");P(x,5,11,6,2,"#d63a5c");P(x,7,13,2,2,"#b82e4c");P(x,3,4,2,2,"#ffb3c2");}},
+  moeda:{label:"Moeda",draw(x){P(x,5,1,6,2,"#f5c542");P(x,3,3,10,10,"#f5c542");P(x,5,13,6,2,"#e0aa1e");P(x,5,5,6,6,"#d19d12");P(x,7,6,2,4,"#ffe08a");}},
+  chave:{label:"Chave",draw(x){P(x,2,2,6,2,"#f5c542");P(x,2,4,2,4,"#f5c542");P(x,6,4,2,4,"#f5c542");P(x,2,8,6,2,"#e0aa1e");P(x,7,9,7,2,"#f5c542");P(x,11,11,2,3,"#e0aa1e");P(x,14,11,2,2,"#e0aa1e");P(x,4,5,2,2,"#ffe08a");}},
+  mapa:{label:"Mapa",draw(x){P(x,1,3,14,10,"#e8d9a8");P(x,1,3,14,1,"#c9b578");P(x,5,3,1,10,"#c9b578");P(x,10,3,1,10,"#c9b578");P(x,2,10,3,1,"#8a6d3a");P(x,6,8,3,1,"#8a6d3a");P(x,11,5,1,1,"#e84e3e");P(x,13,5,1,1,"#e84e3e");P(x,12,6,1,1,"#e84e3e");P(x,11,7,1,1,"#e84e3e");P(x,13,7,1,1,"#e84e3e");}},
+  coroa:{label:"Coroa",draw(x){P(x,2,5,2,5,"#f5c542");P(x,7,3,2,7,"#f5c542");P(x,12,5,2,5,"#f5c542");P(x,2,9,12,4,"#e0aa1e");P(x,7,10,2,2,"#e84e6e");P(x,3,11,2,1,"#4a7dd0");P(x,11,11,2,1,"#3ecf8e");P(x,2,3,2,2,"#ffe08a");P(x,7,1,2,2,"#ffe08a");P(x,12,3,2,2,"#ffe08a");}},
+  gema:{label:"Gema",draw(x){P(x,4,2,8,2,"#7fe7dc");P(x,2,4,12,3,"#4fc9bd");P(x,4,7,8,3,"#35a89b");P(x,6,10,4,3,"#2b8a7f");P(x,7,13,2,2,"#207065");P(x,5,3,2,3,"#d8fffa");P(x,10,5,2,2,"#d8fffa");P(x,6,8,1,4,"#7fe7dc");}},
+  chama:{label:"Chama",draw(x){P(x,7,1,2,3,"#f57c1e");P(x,6,4,4,3,"#f57c1e");P(x,4,7,8,4,"#e8641b");P(x,5,11,6,3,"#d64f12");P(x,6,8,4,4,"#f5c542");P(x,7,10,2,3,"#ffe08a");}},
+  caveira:{label:"Caveira",draw(x){P(x,4,1,8,2,"#e8e4da");P(x,2,3,12,7,"#e8e4da");P(x,4,10,8,2,"#d8d2c2");P(x,5,12,1,3,"#e8e4da");P(x,7,12,1,3,"#e8e4da");P(x,9,12,1,3,"#e8e4da");P(x,11,12,1,3,"#e8e4da");P(x,4,6,3,3,"#23232b");P(x,9,6,3,3,"#23232b");P(x,7,9,2,2,"#23232b");}},
+  pena:{label:"Pena",draw(x){for(let i=0;i<9;i++)P(x,12-i,1+i,3,1,"#8fd0f5");P(x,4,10,3,3,"#5aa8dd");P(x,2,13,3,2,"#3a86bd");for(let i=0;i<8;i++)P(x,12-i,2+i,1,1,"#e3f3fd");}},
+  relogio:{label:"Relógio",draw(x){P(x,5,1,6,2,"#c0c8d0");P(x,3,3,10,10,"#c0c8d0");P(x,5,13,6,2,"#9aa4ae");P(x,5,5,6,6,"#f5f8fb");P(x,7,5,2,4,"#23232b");P(x,8,8,3,2,"#23232b");}},
+  pocao:{label:"Poção",draw(x){P(x,6,1,4,2,"#8a5a2b");P(x,7,3,2,3,"#c9b8e8");P(x,5,6,6,2,"#9b6fd8");P(x,3,8,10,5,"#9b6fd8");P(x,5,13,6,2,"#7d52bd");P(x,5,9,2,3,"#d8c8f5");P(x,10,10,2,2,"#c9aef0");}},
+  alvo:{label:"Alvo",draw(x){P(x,4,1,8,2,"#e84e3e");P(x,2,3,12,10,"#e84e3e");P(x,4,13,8,2,"#c93a2c");P(x,5,5,6,6,"#f5f8fb");P(x,7,7,2,2,"#e84e3e");}}
+};
+function drawIconInto(canvas,icon){
+  const x=canvas.getContext("2d");x.clearRect(0,0,16,16);
+  if(icon==="secreta"){P(x,5,2,6,2,"#8b7fb8");P(x,4,4,3,2,"#8b7fb8");P(x,9,4,3,3,"#8b7fb8");P(x,7,7,2,3,"#8b7fb8");P(x,7,12,2,2,"#8b7fb8");return;}
+  const def=ICONS[icon]||ICONS.trofeu;def.draw(x);
+}
+function iconHash(icon){
+  const c=document.createElement("canvas");c.width=16;c.height=16;drawIconInto(c,icon);
+  const d=c.getContext("2d").getImageData(0,0,16,16).data;
+  let h=0x811c9dc5;for(let i=0;i<d.length;i++){h^=d[i];h=Math.imul(h,0x01000193)>>>0;}
+  return h.toString(16).padStart(8,"0");
+}
+
+/* ---------- estado ---------- */
+const LS_KEY="achievementforge:v1";
+let seq=1;
+const novoId=()=>"c"+(Date.now().toString(36))+(seq++);
+let conjunto={name:"Conquistas de Aurel",achievements:[]};
+let biblioteca=[];
+let sim={progress:{},unlocked:{}};
+let editandoId=null;
+let iconeSel="trofeu";
+
+function presetData(){
+  const a=(name,desc,icon,category,rarity,hidden,eventType,target,quantity,prereqIdx)=>({name,desc,icon,category,rarity,hidden,eventType,target,quantity,prereqIdx});
+  const lista=[
+    a("Primeiros Passos","Complete o tutorial e saia da vila inicial.","estrela","historia","bronze",false,"completar_missao","tutorial",1,null),
+    a("Caçador de Slimes","Derrote 10 slimes nos campos de Aurel.","espada","combate","bronze",false,"derrotar_inimigo","slime",10,null),
+    a("Exterminador de Slimes","Derrote 50 slimes. Eles que se cuidem.","escudo","combate","prata",false,"derrotar_inimigo","slime",50,1),
+    a("Bolsos Cheios","Acumule 500 de ouro.","moeda","colecao","bronze",false,"acumular_ouro","",500,null),
+    a("Tesouro de Aurel","Acumule 5.000 de ouro.","gema","colecao","ouro",false,"acumular_ouro","",5000,3),
+    a("Pés na Estrada","Visite a Floresta Sussurrante.","mapa","exploracao","bronze",false,"visitar_local","Floresta Sussurrante",1,null),
+    a("Cartógrafo","Visite 5 locais diferentes de Aurel.","pena","exploracao","prata",false,"visitar_local","",5,5),
+    a("Sem Medo","Morra 10 vezes e levante de novo.","caveira","desafio","prata",false,"morrer","",10,null),
+    a("Maratonista","Jogue por 600 minutos no total.","relogio","desafio","ouro",false,"tempo_jogado","",600,null),
+    a("Colecionador de Luz","Colete 20 fragmentos de luz.","chave","colecao","prata",false,"coletar_item","fragmento de luz",20,null),
+    a("Segredo do Farol","Acenda o farol esquecido na costa.","chama","secreta","ouro",true,"customizado","acendeu_farol",1,null),
+    a("Lenda de Aurel","Desbloqueie todas as outras conquistas.","coroa","historia","platina",false,"completar_missao","final",1,null)
+  ];
+  const ids=lista.map(()=>novoId());
+  return {name:"Conquistas de Aurel",achievements:lista.map((x,i)=>({
+    id:ids[i],name:x.name,desc:x.desc,icon:x.icon,category:x.category,rarity:x.rarity,
+    hidden:x.hidden,eventType:x.eventType,target:x.target,quantity:x.quantity,
+    prereqId:x.prereqIdx==null?null:ids[x.prereqIdx]}))};
+}
+function salvarLS(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({conjunto,biblioteca,sim}));}catch(e){}
+}
+function carregarLS(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);if(!raw)return false;
+    const d=JSON.parse(raw);
+    if(!d||!d.conjunto||!Array.isArray(d.conjunto.achievements))return false;
+    conjunto=d.conjunto;biblioteca=Array.isArray(d.biblioteca)?d.biblioteca:[];
+    sim=d.sim&&d.sim.progress?d.sim:{progress:{},unlocked:{}};
+    return true;
+  }catch(e){return false;}
+}
+function msg(t){$("msg").textContent=t;}
+const porId=id=>conjunto.achievements.find(a=>a.id===id)||null;
+
+/* ---------- validação e ciclo ---------- */
+function acharCiclo(achievements){
+  const mapa=new Map(achievements.map(a=>[a.id,a]));
+  for(const a of achievements){
+    const caminho=[];const vistos=new Set();let atual=a;
+    while(atual&&atual.prereqId){
+      if(vistos.has(atual.id)){caminho.push(atual);return caminho;}
+      vistos.add(atual.id);caminho.push(atual);
+      atual=mapa.get(atual.prereqId);
+      if(atual&&vistos.has(atual.id)){caminho.push(atual);return caminho;}
+    }
+  }
+  return null;
+}
+function validarConquista(dados,achievements,idProprio){
+  if(!dados.name||!String(dados.name).trim())return "Dê um nome à conquista.";
+  if(!ICONS[dados.icon])return "Ícone inválido.";
+  if(!CATEGORIAS[dados.category])return "Categoria inválida.";
+  if(!RARIDADES[dados.rarity])return "Raridade inválida.";
+  if(!EVENTOS[dados.eventType])return "Tipo de evento inválido.";
+  const q=Number(dados.quantity);
+  if(!Number.isInteger(q)||q<1)return "A quantidade necessária precisa ser um inteiro a partir de 1.";
+  if(dados.prereqId){
+    if(dados.prereqId===idProprio)return "Uma conquista não pode ser pré-requisito de si mesma.";
+    if(!achievements.some(a=>a.id===dados.prereqId))return "O pré-requisito escolhido não existe neste conjunto.";
+    const tentativa=achievements.map(a=>a.id===idProprio?{...a,...dados,id:a.id}:a);
+    if(idProprio&&!tentativa.some(a=>a.id===idProprio))tentativa.push({...dados,id:idProprio});
+    const ciclo=acharCiclo(tentativa);
+    if(ciclo)return "Ciclo de pré-requisitos recusado: "+ciclo.map(a=>a.name).join(" → ")+". Quebre o ciclo para salvar.";
+  }
+  return null;
+}
+function validarConjunto(achievements){
+  const avisos=[];
+  if(!achievements.length)avisos.push("O conjunto está vazio.");
+  const nomes=new Map();
+  for(const a of achievements){const n=norm(a.name);nomes.set(n,(nomes.get(n)||0)+1);}
+  for(const [n,c] of nomes)if(c>1)avisos.push("Nome repetido: “"+n+"” aparece "+c+" vezes.");
+  const platinas=achievements.filter(a=>a.rarity==="platina");
+  if(achievements.length&&!platinas.length)avisos.push("Sem conquista de platina: nada desbloqueia automaticamente ao completar tudo.");
+  if(platinas.length>1)avisos.push(platinas.length+" conquistas de platina: todas desbloqueiam juntas ao completar as demais.");
+  if(platinas.length&&achievements.every(a=>a.rarity==="platina"))avisos.push("Só há platina no conjunto: ela nunca desbloqueia sozinha sem conquistas comuns.");
+  for(const a of achievements){
+    if(a.category==="secreta"&&!a.hidden)avisos.push("“"+a.name+"” é da categoria secreta, mas não está oculta.");
+    const pre=a.prereqId?achievements.find(x=>x.id===a.prereqId):null;
+    if(pre&&pre.rarity==="platina")avisos.push("“"+a.name+"” pede a platina “"+pre.name+"” como pré-requisito — ela só cai no fim, então esta nunca progride antes.");
+    if(a.rarity!=="platina"&&a.quantity>=1000&&a.eventType!=="acumular_ouro"&&a.eventType!=="tempo_jogado")
+      avisos.push("“"+a.name+"” pede "+a.quantity+" — confira se não é grind demais.");
+  }
+  const ciclo=acharCiclo(achievements);
+  if(ciclo)avisos.push("Ciclo de pré-requisitos: "+ciclo.map(a=>a.name).join(" → ")+".");
+  return avisos;
+}
+
+/* ---------- CRUD ---------- */
+function limparSimDe(id){delete sim.progress[id];delete sim.unlocked[id];}
+function addAchievement(dados){
+  const erro=validarConquista(dados,conjunto.achievements,null);
+  if(erro)return {ok:false,error:erro};
+  const a={id:novoId(),name:String(dados.name).trim(),desc:String(dados.desc||"").trim(),icon:dados.icon,
+    category:dados.category,rarity:dados.rarity,hidden:!!dados.hidden,eventType:dados.eventType,
+    target:String(dados.target||"").trim(),quantity:Number(dados.quantity),prereqId:dados.prereqId||null};
+  conjunto.achievements.push(a);salvarLS();renderTudo();
+  return {ok:true,achievement:clone(a)};
+}
+function updateAchievement(id,dados){
+  const atual=porId(id);if(!atual)return {ok:false,error:"Conquista não encontrada."};
+  const erro=validarConquista(dados,conjunto.achievements,id);
+  if(erro)return {ok:false,error:erro};
+  Object.assign(atual,{name:String(dados.name).trim(),desc:String(dados.desc||"").trim(),icon:dados.icon,
+    category:dados.category,rarity:dados.rarity,hidden:!!dados.hidden,eventType:dados.eventType,
+    target:String(dados.target||"").trim(),quantity:Number(dados.quantity),prereqId:dados.prereqId||null});
+  salvarLS();renderTudo();
+  return {ok:true,achievement:clone(atual)};
+}
+function duplicateAchievement(id){
+  const a=porId(id);if(!a)return {ok:false,error:"Conquista não encontrada."};
+  const copia=clone(a);copia.id=novoId();copia.name=a.name+" (cópia)";
+  conjunto.achievements.push(copia);salvarLS();renderTudo();
+  return {ok:true,achievement:clone(copia)};
+}
+function deleteAchievement(id){
+  const a=porId(id);if(!a)return {ok:false,error:"Conquista não encontrada."};
+  conjunto.achievements=conjunto.achievements.filter(x=>x.id!==id);
+  for(const x of conjunto.achievements)if(x.prereqId===id)x.prereqId=null;
+  limparSimDe(id);
+  if(editandoId===id)cancelarEdicao();
+  salvarLS();renderTudo();
+  return {ok:true};
+}
+
+/* ---------- simulador ---------- */
+const desbloqueada=a=>!!sim.unlocked[a.id];
+const progressoDe=a=>Math.min(sim.progress[a.id]||0,a.quantity);
+function prereqBloqueando(a){
+  if(!a.prereqId)return null;
+  const pre=porId(a.prereqId);
+  return pre&&!desbloqueada(pre)?pre:null;
+}
+function mostrarToast(a){
+  const t=document.createElement("div");t.className="toast";t.dataset.id=a.id;
+  const c=document.createElement("canvas");c.width=16;c.height=16;drawIconInto(c,a.icon);
+  const div=document.createElement("div");
+  div.innerHTML='<div class="t1">🏆 Conquista desbloqueada!</div><div class="t2">'+esc(a.name)+
+    '</div><div class="t3">'+RARIDADES[a.rarity].emoji+" "+RARIDADES[a.rarity].label+" · +"+pontosDe(a)+" pontos</div>";
+  t.appendChild(c);t.appendChild(div);$("toasts").appendChild(t);
+  setTimeout(()=>{t.remove();},5000);
+}
+function desbloquear(a,lista){
+  sim.unlocked[a.id]=true;sim.progress[a.id]=a.quantity;lista.push(a.id);mostrarToast(a);
+}
+function checarPlatina(lista){
+  const comuns=conjunto.achievements.filter(a=>a.rarity!=="platina");
+  if(!comuns.length||!comuns.every(desbloqueada))return;
+  for(const a of conjunto.achievements)
+    if(a.rarity==="platina"&&!desbloqueada(a))desbloquear(a,lista);
+}
+function fireEvent(eventType,target,amount){
+  const qtd=Math.max(1,Math.floor(Number(amount)||1));
+  const novas=[];
+  /* quem está bloqueado no início do evento não progride com ele — nem
+     mesmo o evento que desbloqueia o pré-requisito conta para o dependente */
+  const bloqueadas=new Set(conjunto.achievements.filter(a=>prereqBloqueando(a)).map(a=>a.id));
+  for(const a of conjunto.achievements){
+    if(desbloqueada(a)||a.rarity==="platina")continue; /* platina é automática */
+    if(a.eventType!==eventType)continue;
+    if(a.target&&norm(a.target)!==norm(target))continue;
+    if(bloqueadas.has(a.id))continue; /* pré-requisito trava o progresso */
+    sim.progress[a.id]=Math.min(a.quantity,(sim.progress[a.id]||0)+qtd);
+    if(sim.progress[a.id]>=a.quantity)desbloquear(a,novas);
+  }
+  checarPlatina(novas);
+  salvarLS();renderTudo();
+  return {ok:true,unlocked:novas};
+}
+function resetSim(){
+  sim={progress:{},unlocked:{}};$("toasts").innerHTML="";
+  salvarLS();renderTudo();
+  return {ok:true};
+}
+function stats(){
+  const lista=conjunto.achievements;
+  const porRaridade={},porCategoria={};
+  for(const r of Object.keys(RARIDADES))porRaridade[r]={count:0,pontos:0};
+  for(const c of Object.keys(CATEGORIAS))porCategoria[c]={count:0,pontos:0};
+  for(const a of lista){
+    if(porRaridade[a.rarity]){porRaridade[a.rarity].count++;porRaridade[a.rarity].pontos+=pontosDe(a);}
+    if(porCategoria[a.category]){porCategoria[a.category].count++;porCategoria[a.category].pontos+=pontosDe(a);}
+  }
+  const comuns=lista.filter(a=>a.rarity!=="platina");
+  const maisDificil=comuns.length?comuns.reduce((m,a)=>a.quantity>m.quantity?a:m,comuns[0]):null;
+  const desbloqueadas=lista.filter(desbloqueada);
+  return {
+    total:lista.length,
+    pontosTotal:lista.reduce((s,a)=>s+pontosDe(a),0),
+    desbloqueadas:desbloqueadas.length,
+    pontosJogador:desbloqueadas.reduce((s,a)=>s+pontosDe(a),0),
+    percentual:lista.length?Math.round(desbloqueadas.length/lista.length*100):0,
+    porRaridade,porCategoria,
+    maisDificil:maisDificil?{id:maisDificil.id,name:maisDificil.name,quantity:maisDificil.quantity,eventType:maisDificil.eventType,target:maisDificil.target}:null,
+    avisos:validarConjunto(lista)
+  };
+}
+
+/* ---------- export / import ---------- */
+function exportData(){
+  return {app:"achievementforge",version:1,name:conjunto.name,achievements:clone(conjunto.achievements)};
+}
+function importText(texto){
+  let d;
+  try{d=JSON.parse(texto);}catch(e){return {ok:false,error:"Isso não é JSON válido."};}
+  if(!d||typeof d!=="object"||Array.isArray(d))return {ok:false,error:"O arquivo precisa ser um objeto JSON."};
+  if(d.app!=="achievementforge")return {ok:false,error:"Arquivo de outro app (esperado app: \"achievementforge\")."};
+  if(!Array.isArray(d.achievements))return {ok:false,error:"Falta a lista \"achievements\"."};
+  const ids=new Set(d.achievements.map(a=>a&&a.id).filter(Boolean));
+  for(const a of d.achievements)
+    if(a&&a.prereqId&&!ids.has(a.prereqId))
+      return {ok:false,error:"Pré-requisito inexistente: “"+(a.name||a.id)+"” pede uma conquista que não está no arquivo."};
+  ids.clear();const limpas=[];
+  for(const a of d.achievements){
+    if(!a||typeof a!=="object"||!a.id||typeof a.id!=="string")return {ok:false,error:"Conquista sem id válido no arquivo."};
+    if(ids.has(a.id))return {ok:false,error:"Id repetido no arquivo: "+a.id};
+    ids.add(a.id);
+    const limpa={id:a.id,name:String(a.name||"").trim(),desc:String(a.desc||"").trim(),icon:a.icon,
+      category:a.category,rarity:a.rarity,hidden:!!a.hidden,eventType:a.eventType,
+      target:String(a.target||"").trim(),quantity:Number(a.quantity),prereqId:a.prereqId||null};
+    const erro=validarConquista(limpa,d.achievements,a.id);
+    if(erro)return {ok:false,error:"Conquista “"+(limpa.name||a.id)+"”: "+erro};
+    limpas.push(limpa);
+  }
+  for(const a of limpas)
+    if(a.prereqId&&!ids.has(a.prereqId))
+      return {ok:false,error:"Pré-requisito inexistente: “"+a.name+"” pede uma conquista que não está no arquivo."};
+  const ciclo=acharCiclo(limpas);
+  if(ciclo)return {ok:false,error:"Ciclo de pré-requisitos no arquivo: "+ciclo.map(a=>a.name).join(" → ")+". Importação recusada."};
+  conjunto={name:String(d.name||"Conjunto importado").trim()||"Conjunto importado",achievements:limpas};
+  sim={progress:{},unlocked:{}};editandoId=null;
+  salvarLS();renderTudo();
+  return {ok:true,total:limpas.length};
+}
+
+/* ---------- render ---------- */
+function condicaoTxt(a){
+  if(a.rarity==="platina")return "💎 Automática: desbloqueia ao completar todas as outras";
+  const ev=EVENTOS[a.eventType];
+  return ev.label+(a.target?": "+a.target:" (qualquer alvo)")+" × "+a.quantity;
+}
+function badges(a){
+  return '<span class="badge '+a.rarity+'">'+RARIDADES[a.rarity].emoji+" "+RARIDADES[a.rarity].label+" · "+pontosDe(a)+' pts</span> '+
+    '<span class="badge cat">'+CATEGORIAS[a.category]+"</span>"+(a.hidden?' <span class="badge cat">🤫 oculta</span>':"");
+}
+function cartao(a,simulacao){
+  const el=document.createElement("div");
+  const aberta=desbloqueada(a);
+  const preBloq=simulacao?prereqBloqueando(a):null;
+  const secretaFechada=simulacao&&a.hidden&&!aberta;
+  el.className="conq"+(simulacao&&aberta?" desbloqueada":"")+(preBloq?" bloqueada-prereq":"");
+  el.dataset.id=a.id;
+  const c=document.createElement("canvas");c.width=16;c.height=16;
+  drawIconInto(c,secretaFechada?"secreta":a.icon);
+  const info=document.createElement("div");info.className="info";
+  let html='<div class="nome">'+(secretaFechada?"???":esc(a.name))+" "+badges(a)+"</div>"+
+    '<div class="desc">'+(secretaFechada?"Conquista secreta — desbloqueie para revelar.":esc(a.desc))+"</div>"+
+    '<div class="meta">'+(secretaFechada?"Condição secreta":esc(condicaoTxt(a)));
+  const pre=a.prereqId?porId(a.prereqId):null;
+  if(pre)html+="<br>🔗 Pré-requisito: "+((simulacao&&pre.hidden&&!desbloqueada(pre))?"???":esc(pre.name));
+  html+="</div>";
+  if(simulacao){
+    const p=aberta?a.quantity:progressoDe(a);
+    const pct=a.quantity?Math.round(p/a.quantity*100):0;
+    html+='<div class="barra"><i style="width:'+pct+'%"></i></div>'+
+      '<div class="progTxt">'+(aberta?"✅ Desbloqueada":(preBloq?"🔒 Bloqueada pelo pré-requisito":"Progresso"))+
+      " · "+p+"/"+a.quantity+"</div>";
+  }
+  info.innerHTML=html;
+  el.appendChild(c);el.appendChild(info);
+  if(!simulacao){
+    const acoes=document.createElement("div");acoes.className="acoes";
+    const mk=(txt,fn,cls)=>{const b=document.createElement("button");b.className="mini "+(cls||"");b.textContent=txt;b.onclick=fn;acoes.appendChild(b);};
+    mk("✏️ Editar",()=>editar(a.id));
+    mk("⧉ Duplicar",()=>{const r=duplicateAchievement(a.id);msg(r.ok?"Conquista duplicada: "+r.achievement.name:r.error);});
+    mk("× Excluir",()=>{deleteAchievement(a.id);msg("Conquista excluída: "+a.name);},"excluir");
+    el.appendChild(acoes);
+  }
+  return el;
+}
+function renderEditor(){
+  const lista=$("listaEditor");lista.innerHTML="";
+  for(const a of conjunto.achievements)lista.appendChild(cartao(a,false));
+  $("editorVazio").hidden=conjunto.achievements.length>0;
+  const sel=$("fPrereq");const atual=sel.value;
+  sel.innerHTML='<option value="">Nenhum</option>';
+  for(const a of conjunto.achievements){
+    if(a.id===editandoId)continue;
+    const o=document.createElement("option");o.value=a.id;o.textContent=a.name;sel.appendChild(o);
+  }
+  sel.value=[...sel.options].some(o=>o.value===atual)?atual:"";
+}
+function renderEventos(){
+  const caixa=$("eventosDerivados");caixa.innerHTML="";
+  const vistos=new Set();let total=0;
+  for(const a of conjunto.achievements){
+    if(a.rarity==="platina")continue;
+    const chave=a.eventType+"|"+norm(a.target);
+    if(vistos.has(chave))continue;vistos.add(chave);total++;
+    const ev=EVENTOS[a.eventType];
+    const b=document.createElement("button");b.className="sec";
+    b.textContent=ev.verbo+(a.target?": "+a.target:"")+(ev.passo>1?" (+"+ev.passo+")":"");
+    b.dataset.evento=a.eventType;b.dataset.alvo=a.target;
+    b.onclick=()=>{
+      const r=fireEvent(a.eventType,a.target,ev.passo);
+      msg(r.unlocked.length?"🏆 Desbloqueou: "+r.unlocked.map(id=>porId(id).name).join(", ")
+        :"Evento disparado: "+b.textContent);
+    };
+    caixa.appendChild(b);
+  }
+  $("eventosVazio").hidden=total>0;
+}
+function passaFiltros(a){
+  const busca=norm($("busca").value),cat=$("filtroCategoria").value,
+        rar=$("filtroRaridade").value,status=$("filtroStatus").value;
+  if(cat&&a.category!==cat)return false;
+  if(rar&&a.rarity!==rar)return false;
+  const aberta=desbloqueada(a),p=progressoDe(a);
+  if(status==="desbloqueada"&&!aberta)return false;
+  if(status==="bloqueada"&&aberta)return false;
+  if(status==="progresso"&&(aberta||p<=0))return false;
+  if(busca){
+    const secretaFechada=a.hidden&&!aberta;
+    const texto=secretaFechada?"??? conquista secreta":norm(a.name+" "+a.desc);
+    if(!texto.includes(busca))return false;
+  }
+  return true;
+}
+function renderSim(){
+  const lista=$("listaSim");lista.innerHTML="";
+  let visiveis=0;
+  for(const a of conjunto.achievements)if(passaFiltros(a)){lista.appendChild(cartao(a,true));visiveis++;}
+  $("simVazio").hidden=visiveis>0;
+  const st=stats();
+  $("simPontos").textContent=st.pontosJogador;
+  $("simPercentual").textContent=st.percentual+"%";
+  $("simContagem").textContent=st.desbloqueadas+"/"+st.total;
+  $("simBarra").style.width=st.percentual+"%";
+}
+function renderStats(){
+  const st=stats();
+  $("stTotal").textContent=st.total;
+  $("stPontos").textContent=st.pontosTotal;
+  $("stDesbloqueadas").textContent=st.desbloqueadas+"/"+st.total;
+  $("stPontosJogador").textContent=st.pontosJogador;
+  $("stPercentual").textContent=st.percentual+"%";
+  let html="";
+  for(const r of Object.keys(RARIDADES))
+    html+="<div><span>"+RARIDADES[r].emoji+" "+RARIDADES[r].label+"</span><b>"+st.porRaridade[r].count+" · "+st.porRaridade[r].pontos+" pts</b></div>";
+  for(const c of Object.keys(CATEGORIAS))
+    html+="<div><span>"+CATEGORIAS[c]+"</span><b>"+st.porCategoria[c].count+" · "+st.porCategoria[c].pontos+" pts</b></div>";
+  $("distribuicao").innerHTML=html;
+  $("maisDificil").innerHTML=st.maisDificil
+    ?"🧗 <b>Mais difícil (maior quantidade):</b> "+esc(st.maisDificil.name)+" — "+esc(EVENTOS[st.maisDificil.eventType].label)+
+     (st.maisDificil.target?" ("+esc(st.maisDificil.target)+")":"")+" × "+st.maisDificil.quantity
+    :"🧗 <b>Mais difícil:</b> —";
+  $("validacao").innerHTML=st.avisos.length
+    ?st.avisos.map(a=>'<div class="aviso">⚠️ '+esc(a)+"</div>").join("")
+    :'<div class="ok">✅ Conjunto válido: sem ciclos, com platina e sem avisos.</div>';
+}
+function renderBiblioteca(){
+  const lista=$("listaBiblioteca");lista.innerHTML="";
+  biblioteca.forEach((item,i)=>{
+    const li=document.createElement("li");
+    const txt=document.createElement("span");txt.className="txt";
+    txt.textContent=item.name+" ("+item.achievements.length+" conquistas)";
+    const botoes=document.createElement("span");botoes.className="botoes";
+    const abrir=document.createElement("button");abrir.className="mini";abrir.textContent="Abrir";
+    abrir.onclick=()=>{conjunto=clone(item);sim={progress:{},unlocked:{}};editandoId=null;salvarLS();renderTudo();msg("Conjunto aberto da biblioteca: "+item.name);};
+    const excluir=document.createElement("button");excluir.className="mini excluir";excluir.textContent="× Excluir";
+    excluir.onclick=()=>{biblioteca.splice(i,1);salvarLS();renderBiblioteca();msg("Removido da biblioteca: "+item.name);};
+    botoes.appendChild(abrir);botoes.appendChild(excluir);
+    li.appendChild(txt);li.appendChild(botoes);lista.appendChild(li);
+  });
+  $("bibVazia").hidden=biblioteca.length>0;
+}
+function renderIcones(){
+  const caixa=$("icones");caixa.innerHTML="";
+  for(const nome of Object.keys(ICONS)){
+    const b=document.createElement("button");b.type="button";
+    b.className="iconeBtn"+(nome===iconeSel?" sel":"");b.title=ICONS[nome].label;b.dataset.icone=nome;
+    const c=document.createElement("canvas");c.width=16;c.height=16;drawIconInto(c,nome);
+    b.appendChild(c);
+    b.onclick=()=>{iconeSel=nome;renderIcones();};
+    caixa.appendChild(b);
+  }
+}
+function renderTudo(){
+  if(document.activeElement!==$("nomeConjunto"))$("nomeConjunto").value=conjunto.name;
+  renderEditor();renderEventos();renderSim();renderStats();renderBiblioteca();
+}
+
+/* ---------- formulário / ações ---------- */
+function preencherSelects(){
+  const encher=(id,mapa,comPontos)=>{
+    const sel=$(id);sel.innerHTML="";
+    for(const k of Object.keys(mapa)){
+      const o=document.createElement("option");o.value=k;
+      o.textContent=comPontos?mapa[k].emoji+" "+mapa[k].label+" ("+mapa[k].pontos+" pts)":(mapa[k].label||mapa[k]);
+      sel.appendChild(o);
+    }
+  };
+  encher("fCategoria",CATEGORIAS);encher("fRaridade",RARIDADES,true);
+  encher("fEvento",EVENTOS);encher("gEvento",EVENTOS);
+  const fc=$("filtroCategoria");fc.innerHTML='<option value="">Todas</option>';
+  for(const k of Object.keys(CATEGORIAS)){const o=document.createElement("option");o.value=k;o.textContent=CATEGORIAS[k];fc.appendChild(o);}
+  const fr=$("filtroRaridade");fr.innerHTML='<option value="">Todas</option>';
+  for(const k of Object.keys(RARIDADES)){const o=document.createElement("option");o.value=k;o.textContent=RARIDADES[k].emoji+" "+RARIDADES[k].label;fr.appendChild(o);}
+}
+function lerFormulario(){
+  return {name:$("fNome").value,desc:$("fDesc").value,icon:iconeSel,category:$("fCategoria").value,
+    rarity:$("fRaridade").value,hidden:$("fOculta").checked,eventType:$("fEvento").value,
+    target:$("fAlvo").value,quantity:Number($("fQuantidade").value),prereqId:$("fPrereq").value||null};
+}
+function limparFormulario(){
+  editandoId=null;iconeSel="trofeu";
+  $("fNome").value="";$("fDesc").value="";$("fAlvo").value="";$("fQuantidade").value=1;
+  $("fCategoria").value="historia";$("fRaridade").value="bronze";$("fEvento").value="derrotar_inimigo";
+  $("fOculta").checked=false;$("fPrereq").value="";
+  $("editorTitulo").textContent="✏️ Nova conquista";$("btnCancelarEdicao").hidden=true;
+  renderIcones();
+}
+function cancelarEdicao(){limparFormulario();renderEditor();}
+function editar(id){
+  const a=porId(id);if(!a)return;
+  editandoId=id;iconeSel=a.icon;
+  $("fNome").value=a.name;$("fDesc").value=a.desc;$("fCategoria").value=a.category;
+  $("fRaridade").value=a.rarity;$("fEvento").value=a.eventType;$("fAlvo").value=a.target;
+  $("fQuantidade").value=a.quantity;$("fOculta").checked=a.hidden;
+  $("editorTitulo").textContent="✏️ Editando: "+a.name;$("btnCancelarEdicao").hidden=false;
+  renderIcones();renderEditor();
+  $("fPrereq").value=a.prereqId||"";
+  $("editorTitulo").scrollIntoView({block:"center"});
+}
+$("btnSalvar").onclick=()=>{
+  const dados=lerFormulario();
+  const r=editandoId?updateAchievement(editandoId,dados):addAchievement(dados);
+  if(!r.ok){msg("⛔ "+r.error);return;}
+  msg("Conquista salva: "+r.achievement.name+" ("+pontosDe(r.achievement)+" pontos)");
+  limparFormulario();renderTudo();
+};
+$("btnCancelarEdicao").onclick=()=>{cancelarEdicao();msg("Edição cancelada.");};
+$("btnPreset").onclick=()=>{
+  conjunto=presetData();sim={progress:{},unlocked:{}};limparFormulario();
+  salvarLS();renderTudo();msg("Exemplo carregado: Conquistas de Aurel (12 conquistas, 390 pontos).");
+};
+$("btnNovo").onclick=()=>{
+  conjunto={name:"Meu conjunto",achievements:[]};sim={progress:{},unlocked:{}};limparFormulario();
+  salvarLS();renderTudo();msg("Conjunto novo e vazio. Crie a primeira conquista!");
+};
+$("nomeConjunto").addEventListener("input",e=>{conjunto.name=e.target.value;salvarLS();});
+$("btnBiblioteca").onclick=()=>{
+  const item=clone(conjunto);item.name=conjunto.name.trim()||"Sem nome";
+  const i=biblioteca.findIndex(b=>norm(b.name)===norm(item.name));
+  if(i>=0)biblioteca[i]=item;else biblioteca.push(item);
+  salvarLS();renderBiblioteca();msg("Guardado na biblioteca: "+item.name);
+};
+$("btnExportar").onclick=()=>{
+  const blob=new Blob([JSON.stringify(exportData(),null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="achievementforge-conquistas.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  msg("JSON exportado: "+conjunto.name);
+};
+$("btnImportar").onclick=()=>$("fileImport").click();
+$("fileImport").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const r=importText(await f.text());
+  msg(r.ok?"Importado: "+conjunto.name+" ("+r.total+" conquistas)":"⛔ Importação recusada: "+r.error);
+});
+$("btnDisparar").onclick=()=>{
+  const tipo=$("gEvento").value,alvo=$("gAlvo").value.trim(),qtd=Number($("gQuantidade").value)||1;
+  const r=fireEvent(tipo,alvo,qtd);
+  msg(r.unlocked.length?"🏆 Desbloqueou: "+r.unlocked.map(id=>porId(id).name).join(", ")
+    :"Evento disparado: "+EVENTOS[tipo].verbo+(alvo?": "+alvo:"")+" × "+qtd);
+};
+$("btnReset").onclick=()=>{resetSim();msg("Simulação resetada: progresso e pontos zerados.");};
+for(const id of ["busca","filtroCategoria","filtroRaridade","filtroStatus"])
+  $(id).addEventListener("input",renderSim);
+
+/* ---------- início ---------- */
+preencherSelects();
+if(!carregarLS()){conjunto=presetData();salvarLS();}
+limparFormulario();
+renderTudo();
+
+/* ---------- API pública (verificação / integração) ---------- */
+window.AchievementForge={
+  getState:()=>({name:conjunto.name,achievements:clone(conjunto.achievements),
+    sim:clone(sim),biblioteca:clone(biblioteca),stats:stats()}),
+  getAchievements:()=>clone(conjunto.achievements),
+  preset:()=>{conjunto=presetData();sim={progress:{},unlocked:{}};limparFormulario();salvarLS();renderTudo();return clone(conjunto);},
+  novoConjunto:(nome)=>{conjunto={name:nome||"Meu conjunto",achievements:[]};sim={progress:{},unlocked:{}};limparFormulario();salvarLS();renderTudo();},
+  addAchievement,updateAchievement,duplicateAchievement,deleteAchievement,
+  fireEvent,resetSim,exportData,importText,stats,
+  validateSet:validarConjunto,findCycle:acharCiclo,pointsFor:pontosDe,
+  iconNames:()=>Object.keys(ICONS),
+  iconHashes:()=>Object.fromEntries(Object.keys(ICONS).map(k=>[k,iconHash(k)]))
+};
+</script>
+</body>
+</html>
